@@ -2811,7 +2811,7 @@ a { color: var(--info); }
       </div>
       <p class="name-hint" id="nameHint" role="status"></p>
       <ul class="brief-rules">
-        <li><b>Prioritise</b>Eight incidents arrive. P1 clocks run out in 30 seconds, P2 in 45, P3 in 60. You choose which to open first.</li>
+        <li><b>Prioritise</b>Eight incidents arrive and the whole shift lasts 4 minutes. P1 clocks run out in 30 seconds, P2 in 45, P3 in 60. You choose which to open first.</li>
         <li><b>Make the call</b>A right first call protects revenue, with a bonus for speed. A wrong call costs satisfaction and 8 seconds, and opens the runbook.</li>
         <li><b>Two strikes</b>A second wrong call escalates the incident to your manager. A breached clock costs 10 satisfaction points.</li>
       </ul>
@@ -2860,7 +2860,7 @@ a { color: var(--info); }
     <div class="meter"><small>Revenue protected</small><b id="revVal">£0</b></div>
     <div class="meter"><small>SLA breaches</small><b id="breachVal">0</b></div>
     <div class="meter"><small>Closed</small><b id="doneVal">0 / 8</b></div>
-    <div class="meter"><small>Shift clock</small><b id="clockVal">0:00</b></div>
+    <div class="meter"><small>Time left</small><b id="clockVal">4:00</b></div>
   </header>
 
   <main class="board">
@@ -2973,6 +2973,7 @@ a { color: var(--info); }
   const EMAIL_FROM = ['Billing desk', 'Company Administrator', 'Vendor integration team', 'BRM billing', 'Vendor'];
   const SHIFT_SIZE = 8;
   const ARRIVAL_GAP = 9;
+  const SHIFT_SECONDS = 240;   /* the whole shift lasts 4 minutes */
 
   const $ = s => document.querySelector(s);
   const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -3015,7 +3016,7 @@ a { color: var(--info); }
         misses: [], breached: false, earned: 0, fresh: false
       };
     });
-    G = { tickets, mode: 'idle', running: false, paused: false, t: 0, csat: 80, revenue: 0, breaches: 0, firstTime: 0, activeId: null, last: null, log: [] };
+    G = { tickets, shiftLeft: SHIFT_SECONDS, mode: 'idle', running: false, paused: false, t: 0, csat: 80, revenue: 0, breaches: 0, firstTime: 0, activeId: null, last: null, log: [] };
     Room.reset();
     addLog('Shift handover received. Two incidents are on their way to your desk.', 'new');
     buildQueue(); renderPane(); renderHUD(); renderLog();
@@ -3445,7 +3446,10 @@ a { color: var(--info); }
 
   /* ---------- loop ---------- */
   function tick() {
-    if (!G.running || G.paused) return;
+    if (!G.running) return;
+    G.shiftLeft = Math.max(0, G.shiftLeft - 0.25);   /* the shift clock keeps running during reviews */
+    if (G.shiftLeft <= 0) { timeUp(); return; }
+    if (G.paused) { renderHUD(); return; }
     G.t += 0.25;
     let changed = false;
     G.tickets.forEach(tk => {
@@ -3482,7 +3486,8 @@ a { color: var(--info); }
     $('#revVal').textContent = money(G.revenue);
     $('#breachVal').textContent = G.breaches;
     $('#doneVal').textContent = G.tickets.filter(isClosed).length + ' / ' + G.tickets.length;
-    $('#clockVal').textContent = clock(G.t);
+    $('#clockVal').textContent = clock(G.shiftLeft);
+    $('#clockVal').style.color = G.running && G.shiftLeft <= 30 ? 'var(--alarm)' : '';
     $('#queueCount').textContent = G.tickets.filter(isActive).length + ' open';
     $('#app').classList.toggle('running', G.running && !G.paused);
     $('#shiftState').textContent = G.mode === 'report' ? 'Shift complete' : G.running ? (G.paused ? 'Clocks paused for the incident review' : 'Live · clocks running') : 'Marketplace on-call · shift not started';
@@ -3638,7 +3643,7 @@ a { color: var(--info); }
     if (!goodHtml) goodHtml = '<li>No first-time right calls this shift. The review list shows where to start.</li>';
 
     let reviewHtml = review.map(t =>
-      '<li><b>' + esc(t.tag) + (t.status === 'escalated' ? ' · escalated' : ' · right on the second call') + '</b>' + esc(t.subject) +
+      '<li><b>' + esc(t.tag) + (t.status === 'escalated' ? ' · escalated' : t.status === 'missed' ? ' · not reached in time' : ' · right on the second call') + '</b>' + esc(t.subject) +
       '<p class="fix">Right call: ' + esc(t.a[t.c]) + '</p>' +
       '<p class="why">' + esc(t.why) + ' <a href="' + esc(t.link.url) + '" target="_blank" rel="noopener noreferrer">' + esc(t.link.label) + '</a></p></li>').join('');
     if (G.breaches > 0) reviewHtml += '<li><b>Prioritisation</b>' + G.breaches + ' incident' + (G.breaches === 1 ? '' : 's') + ' ran past the clock.<p class="why">Open P1 incidents first and check the queue timers between calls.</p></li>';
@@ -3649,11 +3654,11 @@ a { color: var(--info); }
     $('#cert').innerHTML =
       '<div class="cert-frame">' +
       '<span class="logo big"><img src="' + $('.hud .logo img').src + '" alt="Vodafone and Three"></span>' +
-      '<div class="cert-eyebrow">Certificate of completion</div>' +
-      '<div class="cert-game">Marketplace War Room</div>' +
+      '<div class="cert-eyebrow">Certificate of attendance</div>' +
+      '<div class="cert-game">Innovation &amp; Integration Team Hackathon ' + new Date().getFullYear() + '</div>' +
       '<p class="cert-small">This certifies that</p>' +
       '<div class="cert-name">' + esc(playerName || 'Player') + '</div>' +
-      '<p class="cert-small">completed an on-call shift as Marketplace Manager and earned the rank of</p>' +
+      '<p class="cert-small">attended the Innovation &amp; Integration Team Hackathon ' + new Date().getFullYear() + ', completed the Marketplace War Room challenge and earned the rank of</p>' +
       '<div class="cert-rank">' + rank + '</div>' +
       '<p class="cert-small">' + line + '</p>' +
       '<div class="cert-stats">' +
@@ -3766,20 +3771,38 @@ a { color: var(--info); }
     buildQueue(); renderPane(); renderHUD(); renderLog();
   }
 
+  function finishShift() {
+    G.running = false;
+    G.mode = 'report';
+    G.points = Math.round(G.revenue * G.csat / 100);
+    G.resultId = Date.now() + '-' + Math.floor(Math.random() * 1e6);
+    const b = loadBoard();
+    b.push({ id: G.resultId, name: playerName || 'Player', points: G.points });
+    b.sort((x, y) => y.points - x.points);
+    saveBoard(b);
+    syncScore(true);
+  }
+
+  function timeUp() {
+    const missed = G.tickets.filter(t => !isClosed(t));
+    missed.forEach(t => { t.status = 'missed'; });
+    if (missed.length) addCsat(-6 * missed.length);   /* customers left waiting */
+    G.paused = false;
+    G.activeId = null;
+    Room.setActive(null);
+    finishShift();
+    addLog('Time is up. The 4-minute shift is over.', 'bad');
+    beep('bad');
+    renderPane(); renderHUD(); renderLog();
+    renderCert(); showScreen('cert');
+  }
+
   function afterDebrief() {
     G.paused = false;
     G.activeId = null;
     Room.setActive(null);
     if (G.tickets.every(isClosed)) {
-      G.running = false;
-      G.mode = 'report';
-      G.points = Math.round(G.revenue * G.csat / 100);
-      G.resultId = Date.now() + '-' + Math.floor(Math.random() * 1e6);
-      const b = loadBoard();
-      b.push({ id: G.resultId, name: playerName || 'Player', points: G.points });
-      b.sort((x, y) => y.points - x.points);
-      saveBoard(b);
-      syncScore(true);
+      finishShift();
       addLog('Shift complete. Report filed.', 'warn');
     } else {
       G.mode = 'idle';
