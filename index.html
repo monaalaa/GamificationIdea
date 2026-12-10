@@ -2791,6 +2791,49 @@ a { color: var(--info); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 </style>
+<style id="fit-the-screen">
+/* Keep the open incident (question and all four answers) on screen at any size */
+.hud { flex-wrap: nowrap; gap: 10px; padding: 10px 14px; }
+.hud .meter { min-width: 0; flex: 0 1 auto; padding: 6px 10px; }
+.hud .meter.csat { min-width: 140px; }
+.hud .meter b { font-size: 1.1rem; }
+.hud-title { min-width: 0; }
+.stage { height: clamp(120px, 26vh, 280px); transition: height .25s ease; }
+.ticket-open .stage { height: clamp(80px, 15vh, 170px); }
+.pane { padding: 12px 18px 14px; }
+.pane h2 { overflow-wrap: anywhere; margin: 6px 0 4px; }
+.qsubject, .qitem { overflow-wrap: anywhere; }
+.situation { margin: 10px 0 12px; padding: 10px 12px; }
+.actions { gap: 8px; }
+.action { padding: 9px 12px; font-size: 0.92rem; }
+@media (max-height: 760px) and (min-width: 981px) {
+  .ticket-open .stage { height: clamp(84px, 15vh, 120px); }
+  .pane { padding: 8px 16px 10px; }
+  .pane h2 { font-size: 1.2rem; margin: 4px 0 2px; }
+  .meta { font-size: 0.74rem; gap: 4px 10px; }
+  .sla b { font-size: clamp(1.5rem, 3vw, 2.2rem); }
+  .situation { margin: 6px 0 8px; padding: 8px 10px; font-size: 0.95rem; }
+  .ask { margin-bottom: 6px; }
+  .action { padding: 7px 10px; font-size: 0.88rem; line-height: 1.3; }
+}
+@media (max-height: 640px) and (min-width: 981px) {
+  .ticket-open .stage { height: 70px; }
+  .hud { padding: 6px 12px; }
+  .hud .meter { padding: 4px 8px; }
+  .pane h2 { font-size: 1.05rem; }
+  .sla b { font-size: 1.4rem; }
+  .situation { font-size: 0.9rem; }
+  .action { padding: 6px 9px; font-size: 0.84rem; }
+}
+@media (max-width: 1100px) and (min-width: 981px) {
+  .board { grid-template-columns: 250px minmax(0, 1fr) 220px; }
+}
+@media (max-width: 980px) {
+  .hud { flex-wrap: wrap; }
+  .stage { height: clamp(140px, 30vh, 220px); }
+  .ticket-open .stage { height: clamp(110px, 20vh, 160px); }
+}
+</style>
 </head>
 <body>
 <div class="app" id="app" data-screen="start">
@@ -2940,7 +2983,7 @@ a { color: var(--info); }
       hint: 'The same event may land more than once. How does the system stay correct?', link: LINK_AD },
     { sev: 'P2', from: 'Sales Agent', tag: 'Discount control', subject: 'Sales wants a large discount live today',
       q: 'A large discount is requested for immediate release. What is the best manager response?',
-      a: ['Create and share it without testing.', 'Confirm commercial approval, scope it correctly, configure validity/redemption controls, test it, then share.', 'Apply it globally to every offer.', 'Ask a customer to create it.'], c: 1,
+      a: ['Get commercial approval, release it today and test it on the first real order.', 'Confirm commercial approval, scope it correctly, configure validity/redemption controls, test it, then share.', 'Configure it with an expiry date and redemption limit, test it and share it; approval can follow.', 'Clone the last approved discount, change the percentage and share it, since it was already tested.'], c: 1,
       why: 'Discounts need clear scope, controls, commercial approval and testing before release.',
       hint: 'Urgent still needs approval, scope and a test.', link: LINK_AD },
     { sev: 'P1', from: 'BRM billing', tag: 'Billing suspense', subject: 'BRM suspense: ERR_CUSTOMER_NO_VALID_PRODUCT',
@@ -2960,7 +3003,7 @@ a { color: var(--info); }
       hint: 'A launch has to be supportable and reversible on day one.', link: LINK_AD },
     { sev: 'P3', from: 'Care Agent', tag: 'Subscription change', subject: 'Customer needs a subscription updated',
       q: 'Who can locate an order and use "Update Subscription" according to the guide?',
-      a: ['Only a Company Administrator', 'A Sales Agent or Marketplace Manager', 'Any storefront visitor', 'Only a Developer/Vendor'], c: 1,
+      a: ['A Company Administrator or Marketplace Manager', 'A Sales Agent or Marketplace Manager', 'Only a Marketplace Manager', 'A Sales Agent or Developer/Vendor'], c: 1,
       why: 'A Sales Agent or Marketplace Manager can update from the order; a Company Administrator can update from the company Applications area.',
       hint: 'Two internal roles can do this from the order itself.', link: LINK_VOIS }
   ];
@@ -2972,7 +3015,7 @@ a { color: var(--info); }
   };
   const EMAIL_FROM = ['Billing desk', 'Company Administrator', 'Vendor integration team', 'BRM billing', 'Vendor'];
   const SHIFT_SIZE = 8;
-  const ARRIVAL_GAP = 9;
+  const ARRIVAL_GAP = 5;
   const SHIFT_SECONDS = 240;   /* the whole shift lasts 4 minutes */
 
   const $ = s => document.querySelector(s);
@@ -3490,7 +3533,7 @@ a { color: var(--info); }
     $('#clockVal').style.color = G.running && G.shiftLeft <= 30 ? 'var(--alarm)' : '';
     $('#queueCount').textContent = G.tickets.filter(isActive).length + ' open';
     $('#app').classList.toggle('running', G.running && !G.paused);
-    $('#shiftState').textContent = G.mode === 'report' ? 'Shift complete' : G.running ? (G.paused ? 'Clocks paused for the incident review' : 'Live · clocks running') : 'Marketplace on-call · shift not started';
+    $('#shiftState').textContent = G.mode === 'report' ? 'Shift complete' : G.running ? (G.paused ? 'Incident clocks paused for the review · shift time still running' : 'Live · clocks running') : 'Marketplace on-call · shift not started';
     const alert = G.running && !G.paused && G.tickets.some(t => isActive(t) && t.sev === 'P1' && t.left <= 10 && !t.breached);
     $('#app').classList.toggle('red-alert', alert);
     Room.setAlert(alert || (G.running && !G.paused && G.tickets.some(t => isActive(t) && t.left <= 10 && !t.breached)));
@@ -3555,6 +3598,12 @@ a { color: var(--info); }
   }
 
   function renderPane() {
+    const focus = G.mode === 'ticket' || G.mode === 'debrief';
+    const appEl = $('#app'), wasFocus = appEl.classList.contains('ticket-open');
+    appEl.classList.toggle('ticket-open', focus);
+    if (focus && !wasFocus && window.matchMedia('(max-width: 980px)').matches) {
+      requestAnimationFrame(() => { const c = $('#pane').closest('.col'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+    }
     const pane = $('#pane');
     const title = $('#paneTitle');
     const tag = $('#paneTag');
@@ -3828,8 +3877,10 @@ a { color: var(--info); }
   };
   let dbUrl = (DB_URL || qs.get('db') || store.get('warroom-db') || '').trim().replace(/\/+$/, '');
   let roomCode = (qs.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-  let pid = store.get('warroom-pid');
-  if (!pid) { pid = 'p' + Math.random().toString(36).slice(2, 10); store.set('warroom-pid', pid); }
+  /* One player id per browser tab, so several players on one device (or test tabs) never share a slot */
+  let pid = null;
+  try { pid = sessionStorage.getItem('warroom-pid'); } catch (e) {}
+  if (!pid) { pid = 'p' + Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('warroom-pid', pid); } catch (e) {} }
   let room = null, pollId = null, hostView = '';
   const isPlayerMP = () => !IS_HOST && !!roomCode && !!dbUrl;
 
