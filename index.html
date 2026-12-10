@@ -2905,7 +2905,7 @@ a { color: var(--info); }
   const BANK = [
     { sev: 'P2', from: 'Care Agent', tag: 'Control point', subject: 'Order shows Successful but the customer has no service',
       q: 'Marketplace shows the order as successful, yet the customer says nothing was delivered. What should you conclude?',
-      a: ['The order is complete end to end, so close it and ask the customer to restart their device.', 'Provisioning is confirmed, so only the billing step still needs checking before you close it.', 'Only the Marketplace step is confirmed; downstream fulfilment and billing still need validation.', 'The vendor has already confirmed delivery, so pass it to the customer\'s network team.'], c: 2,
+      a: ['Provisioning and billing must also be complete.', 'No further evidence is needed.', 'Only the Marketplace step is confirmed; downstream fulfilment and billing still need validation.', 'The customer has definitely received an invoice.'], c: 2,
       why: 'Marketplace success is not proof of downstream fulfilment or billing completion.',
       hint: 'A green status covers one system. Think about what sits after it.', link: LINK_AD },
     { sev: 'P2', from: 'Billing desk', tag: 'Reconciliation', subject: 'Customer disputes last month\'s charge',
@@ -2920,7 +2920,7 @@ a { color: var(--info); }
       hint: 'What do you need in hand before you touch any data?', link: LINK_AD },
     { sev: 'P3', from: 'Support desk', tag: 'Evidence', subject: 'Purchase-path error: what should we attach?',
       q: 'Support is preparing a case for a browser purchase-path incident. Which attachment is especially useful?',
-      a: ['A HAR file with relevant screenshots and response details', 'A full-page screenshot of the error plus an export of the customer\'s account', 'The browser console log, with the customer\'s session cookie so support can replay it', 'A screen recording of the agent repeating the purchase on their own account'], c: 0,
+      a: ['A HAR file with relevant screenshots and response details', 'A spreadsheet containing customer passwords', 'An unrelated monthly report', 'A screenshot with no timestamp or context'], c: 0,
       why: 'A HAR file captures browser network activity. Pair it with context and never expose secrets or unnecessary customer data.',
       hint: 'Which file records what the browser actually sent and received?', link: LINK_AD },
     { sev: 'P1', from: 'COE duty lead', tag: 'Escalation', subject: 'Suspected platform-wide AppDirect incident',
@@ -2930,7 +2930,7 @@ a { color: var(--info); }
       hint: 'Write the ticket a specialist could act on without calling you back.', link: LINK_AD },
     { sev: 'P3', from: 'Company Administrator', tag: 'Ownership', subject: 'Request to take ownership of an application',
       q: 'Before using "Take Ownership" for an application, what must be confirmed?',
-      a: ['That the current owner has left the company', 'The intended owner and the required approval', 'That you have Company Administrator access', 'That the application has no active subscriptions'], c: 1,
+      a: ['The highest-priced edition', 'The intended owner and the required approval', 'That no evidence exists', 'That the customer has shared a password'], c: 1,
       why: 'Ownership changes require authorized access, a confirmed intended owner and approval.',
       hint: 'Who should end up owning it, and who signed that off?', link: LINK_VOIS },
     { sev: 'P2', from: 'Vendor integration team', tag: 'Integration', subject: 'Lifecycle events timing out and arriving twice',
@@ -2940,12 +2940,12 @@ a { color: var(--info); }
       hint: 'The same event may land more than once. How does the system stay correct?', link: LINK_AD },
     { sev: 'P2', from: 'Sales Agent', tag: 'Discount control', subject: 'Sales wants a large discount live today',
       q: 'A large discount is requested for immediate release. What is the best manager response?',
-      a: ['Get commercial approval, release it today and test it on the first real order.', 'Confirm commercial approval, scope it correctly, configure validity/redemption controls, test it, then share.', 'Configure it with an expiry date and redemption limit, test it and share it; approval can follow.', 'Clone the last approved discount, change the percentage and share it, since it was already tested.'], c: 1,
+      a: ['Create and share it without testing.', 'Confirm commercial approval, scope it correctly, configure validity/redemption controls, test it, then share.', 'Apply it globally to every offer.', 'Ask a customer to create it.'], c: 1,
       why: 'Discounts need clear scope, controls, commercial approval and testing before release.',
       hint: 'Urgent still needs approval, scope and a test.', link: LINK_AD },
     { sev: 'P1', from: 'BRM billing', tag: 'Billing suspense', subject: 'BRM suspense: ERR_CUSTOMER_NO_VALID_PRODUCT',
       q: 'BRM returns ERR_CUSTOMER_NO_VALID_PRODUCT for a batch of charges. What should you investigate first?',
-      a: ['Whether the customer has a valid product for the account and specified time', 'Whether Mediation Zone sent the same charges twice', 'Whether the customer\'s account is active in Marketplace today', 'Whether the product\'s price plan is configured in BRM'], c: 0,
+      a: ['Whether the customer has a valid product for the account and specified time', 'Whether the website logo loaded', 'Whether a discount code has a catchy name', 'Whether the user prefers email'], c: 0,
       why: 'The suspense meaning points to no valid product for the account at the specified time.',
       hint: 'Read the error name literally.', link: LINK_AD },
     { sev: 'P1', from: 'Head of Operations', tag: 'Manager judgement', subject: 'Production issue: leadership wants it fixed now',
@@ -2960,7 +2960,7 @@ a { color: var(--info); }
       hint: 'A launch has to be supportable and reversible on day one.', link: LINK_AD },
     { sev: 'P3', from: 'Care Agent', tag: 'Subscription change', subject: 'Customer needs a subscription updated',
       q: 'Who can locate an order and use "Update Subscription" according to the guide?',
-      a: ['A Company Administrator or Marketplace Manager', 'A Sales Agent or Marketplace Manager', 'Only a Marketplace Manager', 'A Sales Agent or Developer/Vendor'], c: 1,
+      a: ['Only a Company Administrator', 'A Sales Agent or Marketplace Manager', 'Any storefront visitor', 'Only a Developer/Vendor'], c: 1,
       why: 'A Sales Agent or Marketplace Manager can update from the order; a Company Administrator can update from the company Applications area.',
       hint: 'Two internal roles can do this from the order itself.', link: LINK_VOIS }
   ];
@@ -3624,10 +3624,10 @@ a { color: var(--info); }
     const n = G.tickets.length;
     const resolved = G.tickets.filter(t => t.status === 'resolved').length;
     let rank, line;
-    if (G.csat >= 85 && G.breaches === 0 && resolved === n) { rank = 'Marketplace Legend'; line = 'Every incident closed inside its clock. Legendary.'; }
-    else if (G.csat >= 70) { rank = 'Marketplace Champion'; line = 'Customers stayed with you through the whole shift.'; }
-    else if (G.csat >= 45) { rank = 'Marketplace Warrior'; line = 'You fought through a busy queue and held the line.'; }
-    else { rank = 'Marketplace Rising Star'; line = 'A tough shift, and you kept going. Review the notes below and go again.'; }
+    if (G.csat >= 85 && G.breaches === 0 && resolved === n) { rank = 'War Room Commander'; line = 'Every incident closed inside its clock.'; }
+    else if (G.csat >= 70) { rank = 'Steady Incident Lead'; line = 'Customers stayed with you through the shift.'; }
+    else if (G.csat >= 45) { rank = 'On-call in Training'; line = 'The queue got ahead of you at times.'; }
+    else { rank = 'Escalation Magnet'; line = 'A rough shift. Review the notes below and go again.'; }
 
     const good = G.tickets.filter(t => t.status === 'resolved' && !t.misses.length);
     const review = G.tickets.filter(t => t.status !== 'resolved' || t.misses.length);
@@ -3649,11 +3649,11 @@ a { color: var(--info); }
     $('#cert').innerHTML =
       '<div class="cert-frame">' +
       '<span class="logo big"><img src="' + $('.hud .logo img').src + '" alt="Vodafone and Three"></span>' +
-      '<div class="cert-eyebrow">Certificate of attendance</div>' +
-      '<div class="cert-game">Innovation &amp; Integration Team Hackathon ' + new Date().getFullYear() + '</div>' +
+      '<div class="cert-eyebrow">Certificate of completion</div>' +
+      '<div class="cert-game">Marketplace War Room</div>' +
       '<p class="cert-small">This certifies that</p>' +
       '<div class="cert-name">' + esc(playerName || 'Player') + '</div>' +
-      '<p class="cert-small">attended the Innovation &amp; Integration Team Hackathon ' + new Date().getFullYear() + ', completed the Marketplace War Room challenge and earned the rank of</p>' +
+      '<p class="cert-small">completed an on-call shift as Marketplace Manager and earned the rank of</p>' +
       '<div class="cert-rank">' + rank + '</div>' +
       '<p class="cert-small">' + line + '</p>' +
       '<div class="cert-stats">' +
